@@ -22,6 +22,13 @@ interface SessionSummary {
     email?: string | null;
     role?: string | null;
   }>;
+  banList?: Array<{
+    sub?: string | null;
+    name?: string | null;
+    email?: string | null;
+    bannedAt?: string | null;
+    bannedBySub?: string | null;
+  }>;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -212,6 +219,29 @@ interface SessionSummary {
             <button type="button" class="secondary" (click)="closeDrawer()">Close</button>
           </div>
           <button type="button" class="primary" (click)="generateInviteLink()">Invite</button>
+          <section class="drawer-list-section">
+            <h3>Banned Users</h3>
+            <div class="drawer-list" *ngIf="activeSessionBanList().length > 0; else noBans">
+              <div class="drawer-list-row" *ngFor="let bannedUser of activeSessionBanList(); trackBy: trackBannedUser">
+                <div class="drawer-list-text">
+                  <strong>{{ bannedUser.name || bannedUser.email || bannedUser.sub || 'Unknown user' }}</strong>
+                  <span *ngIf="bannedUser.email">{{ bannedUser.email }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="icon-undo"
+                  title="Revoke Ban"
+                  aria-label="Revoke Ban"
+                  (click)="revokeBanForParticipant(bannedUser)"
+                >
+                  ↺
+                </button>
+              </div>
+            </div>
+            <ng-template #noBans>
+              <p class="status">No banned users.</p>
+            </ng-template>
+          </section>
           <p class="status" *ngIf="inviteMessage()">{{ inviteMessage() }}</p>
         </aside>
       </section>
@@ -616,6 +646,80 @@ interface SessionSummary {
       color: #2a3a58;
     }
 
+    .drawer-list-section {
+      border-top: 1px solid rgba(96, 119, 156, 0.22);
+      padding-top: 0.55rem;
+    }
+
+    .drawer-list-section h3 {
+      margin: 0 0 0.45rem;
+      font-size: 0.92rem;
+      color: #2a3a58;
+    }
+
+    .drawer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      max-height: min(34vh, 240px);
+      overflow: auto;
+      padding-right: 0.1rem;
+    }
+
+    .drawer-list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      border: 1px solid rgba(96, 119, 156, 0.18);
+      border-radius: 10px;
+      background: rgba(246, 250, 255, 0.82);
+      padding: 0.38rem 0.42rem;
+    }
+
+    .drawer-list-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 0.05rem;
+    }
+
+    .drawer-list-text strong,
+    .drawer-list-text span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .drawer-list-text strong {
+      font-size: 0.82rem;
+      color: #233555;
+      font-weight: 700;
+    }
+
+    .drawer-list-text span {
+      font-size: 0.72rem;
+      color: #4b5d79;
+    }
+
+    .icon-undo {
+      border: 1px solid rgba(96, 119, 156, 0.35);
+      border-radius: 8px;
+      width: 1.9rem;
+      height: 1.9rem;
+      background: rgba(255, 255, 255, 0.94);
+      color: #24426e;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0;
+      flex: 0 0 auto;
+    }
+
+    .icon-undo:hover {
+      background: rgba(235, 244, 255, 0.96);
+    }
+
     .status {
       margin-top: 0.75rem;
       color: #3f526b;
@@ -878,6 +982,56 @@ export class AppComponent implements OnDestroy {
       },
       error: () => {
         this.errorMessage.set('Unable to remove participant from session.');
+      }
+    });
+  }
+
+  activeSessionBanList(): NonNullable<SessionSummary['banList']> {
+    const sessionId = this.activeSessionId();
+    if (!sessionId) {
+      return [];
+    }
+
+    const session = this.sessions().find((item) => item.id === sessionId);
+    return Array.isArray(session?.banList) ? session.banList : [];
+  }
+
+  trackBannedUser(_: number, bannedUser: NonNullable<SessionSummary['banList']>[number]): string {
+    return String(bannedUser.sub || '').trim()
+      || String(bannedUser.email || '').trim().toLowerCase()
+      || String(bannedUser.name || '').trim().toLowerCase();
+  }
+
+  revokeBanForParticipant(bannedUser: NonNullable<SessionSummary['banList']>[number]): void {
+    if (!this.canManageCurrentSession()) {
+      return;
+    }
+
+    const sessionId = this.activeSessionId();
+    if (!sessionId) {
+      return;
+    }
+
+    const participantSub = String(bannedUser.sub || '').trim() || null;
+    const participantEmail = String(bannedUser.email || '').trim().toLowerCase() || null;
+    if (!participantSub && !participantEmail) {
+      this.errorMessage.set('Unable to revoke ban: missing identity.');
+      return;
+    }
+
+    this.errorMessage.set('');
+    this.http.request<{ banList?: SessionSummary['banList'] }>('DELETE', `/api/sessions/${sessionId}/bans`, {
+      body: {
+        participantSub,
+        participantEmail
+      }
+    }).subscribe({
+      next: () => {
+        this.inviteMessage.set('Ban revoked for participant.');
+        this.loadSessions();
+      },
+      error: () => {
+        this.errorMessage.set('Unable to revoke participant ban.');
       }
     });
   }

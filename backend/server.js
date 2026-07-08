@@ -26,7 +26,8 @@ const {
   createInviteLink,
   acceptInviteLink,
   claimSessionOwner,
-  removeParticipant
+  removeParticipant,
+  revokeParticipantBan
 } = require('./services/sessions-service');
 const { createAuthService } = require('./services/auth-service');
 const { createAccountController } = require('./controllers/account-controller');
@@ -70,6 +71,7 @@ const sessionsController = createSessionsController({
   upsertParticipant,
   claimSessionOwner,
   removeParticipant,
+  revokeParticipantBan,
   revokeSessionAccess: notesController.revokeSessionAccess
 });
 

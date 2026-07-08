@@ -19,6 +19,7 @@ function createSessionsController(options) {
     upsertParticipant,
     claimSessionOwner,
     removeParticipant,
+    revokeParticipantBan,
     revokeSessionAccess
   } = options;
 
@@ -247,6 +248,31 @@ function createSessionsController(options) {
     return true;
   }
 
+  async function handleRevokeParticipantBan(req, res, requestUrl) {
+    const user = await authService.requireAuth(req, res, requestUrl);
+    if (!user) {
+      return true;
+    }
+
+    const sessionId = requestUrl.pathname.split('/')[3];
+    const body = await parseBody(req);
+    const store = await readStore(dataFile);
+    const result = revokeParticipantBan(store.sessions, sessionId, user, body);
+
+    if (result.error) {
+      sendJson(res, result.status || 400, { error: result.error });
+      return true;
+    }
+
+    await writeStore(dataFile, store);
+    sendJson(res, 200, {
+      sessionId: result.session.id,
+      banList: result.banList,
+      revoked: true
+    });
+    return true;
+  }
+
   async function handle(req, res, requestUrl) {
     if (req.method === 'GET' && requestUrl.pathname === '/api/sessions') {
       return handleList(req, res, requestUrl);
@@ -282,6 +308,10 @@ function createSessionsController(options) {
 
     if (req.method === 'DELETE' && /\/api\/sessions\/[^/]+\/participants$/.test(requestUrl.pathname)) {
       return handleRemoveParticipant(req, res, requestUrl);
+    }
+
+    if (req.method === 'DELETE' && /\/api\/sessions\/[^/]+\/bans$/.test(requestUrl.pathname)) {
+      return handleRevokeParticipantBan(req, res, requestUrl);
     }
 
     return false;

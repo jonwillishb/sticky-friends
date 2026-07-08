@@ -24,6 +24,7 @@ function listSessionsForUser(sessions, isSessionMember, user) {
       name: session.name,
       owner: session.owner,
       participants: Array.isArray(session.participants) ? session.participants : [],
+      banList: Array.isArray(session.banList) ? session.banList : [],
       invitations: Array.isArray(session.invitations) ? session.invitations : [],
       createdAt: session.createdAt,
       updatedAt: session.updatedAt
@@ -307,6 +308,55 @@ function removeParticipant(sessions, sessionId, user, body) {
   };
 }
 
+function revokeParticipantBan(sessions, sessionId, user, body) {
+  const session = sessions.find((item) => item.id === sessionId);
+  if (!session) {
+    return { error: 'Session not found.', status: 404 };
+  }
+
+  const ownerSub = String(session.owner?.sub || '').trim();
+  const ownerEmail = String(session.owner?.email || '').trim().toLowerCase();
+  const userSub = String(user?.sub || '').trim();
+  const userEmail = String(user?.email || '').trim().toLowerCase();
+  const ownerMatch = (ownerSub && userSub && ownerSub === userSub)
+    || (ownerEmail && userEmail && ownerEmail === userEmail);
+
+  if (!ownerMatch) {
+    return { error: 'Only the session owner can revoke bans.', status: 403 };
+  }
+
+  const participantSub = String(body?.participantSub || '').trim();
+  const participantEmail = String(body?.participantEmail || '').trim().toLowerCase();
+  if (!participantSub && !participantEmail) {
+    return { error: 'Participant identity is required.', status: 400 };
+  }
+
+  if (!Array.isArray(session.banList)) {
+    session.banList = [];
+  }
+
+  const index = session.banList.findIndex((entry) => {
+    const entrySub = String(entry?.sub || '').trim();
+    const entryEmail = String(entry?.email || '').trim().toLowerCase();
+    const subMatch = !!participantSub && !!entrySub && participantSub === entrySub;
+    const emailMatch = !!participantEmail && !!entryEmail && participantEmail === entryEmail;
+    return subMatch || emailMatch;
+  });
+
+  if (index < 0) {
+    return { error: 'Ban entry not found for this participant.', status: 404 };
+  }
+
+  session.banList.splice(index, 1);
+  session.updatedAt = new Date().toISOString();
+
+  return {
+    session,
+    banList: session.banList,
+    changed: true
+  };
+}
+
 module.exports = {
   listSessionsForUser,
   createSession,
@@ -316,5 +366,6 @@ module.exports = {
   createInviteLink,
   acceptInviteLink,
   claimSessionOwner,
-  removeParticipant
+  removeParticipant,
+  revokeParticipantBan
 };

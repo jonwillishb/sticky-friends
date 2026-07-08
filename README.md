@@ -1,13 +1,13 @@
-# Test.Copilot.Web
+# Sticky Friends!
 
 Angular single-page application for rich text sticky notes, backed by local JSON storage.
 
 ## Node Version
 
-This project targets Node `22.22.0`.
+This project targets Node `24.17.0`.
 
-- `.nvmrc` is set to `22.22.0`
-- `package.json` contains `"engines": { "node": "22.22.0" }`
+- `.nvmrc` is set to `24.17.0`
+- `package.json` contains `"engines": { "node": ">=24.17.0" }`
 
 ## Run The App
 

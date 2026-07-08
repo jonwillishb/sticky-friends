@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import {
   Component,
   ElementRef,
@@ -15,71 +15,71 @@ import { NoteDraft } from './models/note.model';
 
 @Component({
   selector: 'app-note-composer-modal',
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   template: `
-    <div class="modal-backdrop" *ngIf="isOpen" [class.is-closing]="isClosing" (click)="closeRequested.emit()">
-      <section
-        class="composer-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Create sticky note"
-        [style.background]="draftColor"
-        [class.is-closing]="isClosing"
-        (click)="$event.stopPropagation()"
-      >
-        <header class="panel-header">
-          <h2>New Sticky Note</h2>
-          <p>Compose your note, then pin it to the wall.</p>
-        </header>
-
-        <label class="field-label" for="note-title">Note title</label>
-        <input
-          id="note-title"
-          type="text"
-          maxlength="90"
-          [(ngModel)]="draftTitle"
-          placeholder="Enter a short title"
-        />
-
-        <label class="field-label" for="note-color">Sticky color</label>
-        <select id="note-color" [(ngModel)]="draftColor">
-          <option *ngFor="let color of colorOptions" [value]="color.value">{{ color.label }}</option>
-        </select>
-
-        <label class="field-label">Rich text content</label>
-        <div class="editor-shell">
-          <div class="toolbar" role="toolbar" aria-label="Rich text formatting">
-            <button type="button" [class.active]="isBoldActive()" [attr.aria-pressed]="isBoldActive()" (mousedown)="onToolbarMouseDown($event)" (click)="format('bold')" aria-label="Bold"><strong>B</strong></button>
-            <button type="button" [class.active]="isItalicActive()" [attr.aria-pressed]="isItalicActive()" (mousedown)="onToolbarMouseDown($event)" (click)="format('italic')" aria-label="Italic"><em>I</em></button>
-            <button type="button" [class.active]="isUnderlineActive()" [attr.aria-pressed]="isUnderlineActive()" (mousedown)="onToolbarMouseDown($event)" (click)="format('underline')" aria-label="Underline"><span class="underline">U</span></button>
-            <button type="button" [class.active]="isListActive()" [attr.aria-pressed]="isListActive()" (mousedown)="onToolbarMouseDown($event)" (click)="format('insertUnorderedList')" aria-label="Bullet list">List</button>
-          </div>
-
-          <div
-            #editor
-            class="editor"
-            contenteditable="true"
-            dir="ltr"
-            (input)="onEditorInput($event)"
-            (keyup)="updateFormattingState()"
-            (mouseup)="updateFormattingState()"
-            (focus)="updateFormattingState()"
-            aria-label="Rich text editor"
-          ></div>
+    @if (isOpen) {
+      <div class="modal-backdrop" [class.is-closing]="isClosing" (click)="closeRequested.emit()">
+        <section
+          class="composer-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create sticky note"
+          [style.background]="draftColor"
+          [class.is-closing]="isClosing"
+          (click)="$event.stopPropagation()"
+          >
+          <header class="panel-header">
+            <h2>New Sticky Note</h2>
+            <p>Compose your note, then pin it to the wall.</p>
+          </header>
+          <label class="field-label" for="note-title">Note title</label>
+          <input
+            id="note-title"
+            type="text"
+            maxlength="90"
+            [(ngModel)]="draftTitle"
+            placeholder="Enter a short title"
+            />
+            <label class="field-label" for="note-color">Sticky color</label>
+            <select id="note-color" [(ngModel)]="draftColor">
+              @for (color of colorOptions; track color) {
+                <option [value]="color.value">{{ color.label }}</option>
+              }
+            </select>
+            <label class="field-label">Rich text content</label>
+            <div class="editor-shell">
+              <div class="toolbar" role="toolbar" aria-label="Rich text formatting">
+                <button type="button" [class.active]="isBoldActive()" [attr.aria-pressed]="isBoldActive()" (mousedown)="onToolbarMouseDown($event)" (click)="format('bold')" aria-label="Bold"><strong>B</strong></button>
+                <button type="button" [class.active]="isItalicActive()" [attr.aria-pressed]="isItalicActive()" (mousedown)="onToolbarMouseDown($event)" (click)="format('italic')" aria-label="Italic"><em>I</em></button>
+                <button type="button" [class.active]="isUnderlineActive()" [attr.aria-pressed]="isUnderlineActive()" (mousedown)="onToolbarMouseDown($event)" (click)="format('underline')" aria-label="Underline"><span class="underline">U</span></button>
+                <button type="button" [class.active]="isListActive()" [attr.aria-pressed]="isListActive()" (mousedown)="onToolbarMouseDown($event)" (click)="format('insertUnorderedList')" aria-label="Bullet list">List</button>
+              </div>
+              <div
+                #editor
+                class="editor"
+                contenteditable="true"
+                dir="ltr"
+                (input)="onEditorInput($event)"
+                (keyup)="updateFormattingState()"
+                (mouseup)="updateFormattingState()"
+                (focus)="updateFormattingState()"
+                aria-label="Rich text editor"
+              ></div>
+            </div>
+            <div class="action-row">
+              <button type="button" class="primary" (click)="submit()" [disabled]="isSaving">
+                {{ isSaving ? 'Saving...' : 'Add Sticky Note' }}
+              </button>
+              <button type="button" class="secondary" (click)="clearEditor()">Clear</button>
+              <button type="button" class="secondary" (click)="closeRequested.emit()" [disabled]="isSaving">Close</button>
+            </div>
+            @if (errorMessage) {
+              <p class="status error">{{ errorMessage }}</p>
+            }
+          </section>
         </div>
-
-        <div class="action-row">
-          <button type="button" class="primary" (click)="submit()" [disabled]="isSaving">
-            {{ isSaving ? 'Saving...' : 'Add Sticky Note' }}
-          </button>
-          <button type="button" class="secondary" (click)="clearEditor()">Clear</button>
-          <button type="button" class="secondary" (click)="closeRequested.emit()" [disabled]="isSaving">Close</button>
-        </div>
-
-        <p class="status error" *ngIf="errorMessage">{{ errorMessage }}</p>
-      </section>
-    </div>
-  `,
+      }
+    `,
   styles: [`
     .panel-header h2 {
       margin: 0;

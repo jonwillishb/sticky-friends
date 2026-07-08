@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { HttpClient } from '@angular/common/http';
 import { Component, HostListener, OnDestroy, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
@@ -35,217 +35,249 @@ interface SessionSummary {
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, NotesCanvasComponent, NoteComposerModalComponent],
+  imports: [NotesCanvasComponent, NoteComposerModalComponent],
   template: `
     <main class="page-shell">
-      <section class="panel auth-panel" *ngIf="!auth.isReady()">
-        <h1>Sticky Friends!</h1>
-        <p>Initializing sign-in...</p>
-      </section>
-
-      <section class="panel auth-panel" *ngIf="auth.isReady() && !auth.isAuthenticated()">
-        <h1>Sticky Friends!</h1>
-        <p>Sign in to sync sticky notes across browsers in real time.</p>
-        <div class="login-actions">
-          <button type="button" class="primary" (click)="login('google-oauth2')">Sign In With Google</button>
-          <button type="button" class="secondary" (click)="login('facebook')">Sign In With Facebook</button>
-          <button type="button" class="secondary" (click)="login('apple')">Sign In With Apple</button>
-        </div>
-        <p class="status error" *ngIf="auth.authError()">{{ auth.authError() }}</p>
-      </section>
-
-      <section class="panel sessions-panel" *ngIf="isLobbyVisible()">
-        <header class="panel-header">
-          <div class="auth-row">
-            <h1>Sticky Friends!</h1>
-            <div class="user-chip">
-              <span>{{ auth.user()?.name || auth.user()?.email || 'Signed in' }}</span>
-              <button type="button" class="secondary" (click)="logout()">Logout</button>
-            </div>
-          </div>
-          <p>Select one of your sessions, create a new one, or join someone else's by ID.</p>
-        </header>
-
-        <section class="session-actions">
-          <div class="action-card">
-            <h2>Create New Session</h2>
-            <div class="action-row">
-              <input #createSessionInput type="text" placeholder="Session name" />
-              <button
-                type="button"
-                class="primary"
-                (click)="createSession(createSessionInput.value); createSessionInput.value = ''"
-              >
-                Create
-              </button>
-            </div>
-          </div>
-
-          <div class="action-card">
-            <h2>Join Session</h2>
-            <div class="action-row">
-              <input #joinSessionInput type="text" placeholder="Paste session ID" />
-              <button
-                type="button"
-                class="secondary"
-                (click)="joinSessionById(joinSessionInput.value); joinSessionInput.value = ''"
-              >
-                Join
-              </button>
-            </div>
-          </div>
+      @if (!auth.isReady()) {
+        <section class="panel auth-panel">
+          <h1>Sticky Friends!</h1>
+          <p>Initializing sign-in...</p>
         </section>
-
-        <p class="status" *ngIf="isLoading()">Loading sessions...</p>
-
-        <div class="sessions-columns">
-          <section class="owned-sessions">
-            <h2>Your Sessions</h2>
-
-            <div class="session-grid" *ngIf="ownedSessions().length > 0">
-              <article class="session-card" *ngFor="let session of ownedSessions()">
-                <h3>{{ session.name }}</h3>
-                <p class="session-id">ID: {{ session.id }}</p>
-                <div class="session-card-actions">
-                  <button type="button" class="primary" (click)="openSession(session)">Open Session</button>
-                  <button
-                    type="button"
-                    class="icon-copy"
-                    title="Copy Invite Link"
-                    aria-label="Copy Invite Link"
-                    (click)="copyInviteLinkForSession(session.id)"
-                  >
-                    ⧉
-                  </button>
-                </div>
-              </article>
-            </div>
-
-            <p class="status" *ngIf="!isLoading() && ownedSessions().length === 0">
-              You do not own any sessions yet.
-            </p>
-          </section>
-
-          <section class="owned-sessions">
-            <h2>Friends' Sessions</h2>
-
-            <div class="session-grid" *ngIf="friendSessions().length > 0">
-              <article class="session-card" *ngFor="let session of friendSessions()">
-                <h3>{{ session.name }}</h3>
-                <p class="session-id">ID: {{ session.id }}</p>
-                <button type="button" class="secondary" (click)="openSession(session)">Open Session</button>
-              </article>
-            </div>
-
-            <p class="status" *ngIf="!isLoading() && friendSessions().length === 0">
-              You have not joined any friends' sessions yet.
-            </p>
-          </section>
-        </div>
-
-        <p class="status error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
-        <p class="status" *ngIf="inviteMessage()">{{ inviteMessage() }}</p>
-      </section>
-
-      <section class="panel notes-panel" *ngIf="isSessionBoardVisible()">
-        <header class="panel-header">
-          <div class="auth-row">
-            <h1>{{ activeSessionName() || 'Sticky Friends!' }}</h1>
-            <div class="user-chip">
-              <span>{{ auth.user()?.name || auth.user()?.email || 'Signed in' }}</span>
-              <button
-                *ngIf="canManageCurrentSession()"
-                type="button"
-                class="menu-toggle"
-                [attr.aria-expanded]="isDrawerOpen()"
-                aria-label="Toggle session tools"
-                title="Session tools"
-                (click)="toggleDrawer()"
-              >
-                <span class="menu-toggle-lines" aria-hidden="true">
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                </span>
-              </button>
-              <button type="button" class="secondary" (click)="leaveSession()">Sessions</button>
-              <button type="button" class="secondary" (click)="logout()">Logout</button>
-            </div>
+      }
+    
+      @if (auth.isReady() && !auth.isAuthenticated()) {
+        <section class="panel auth-panel">
+          <h1>Sticky Friends!</h1>
+          <p>Sign in to sync sticky notes across browsers in real time.</p>
+          <div class="login-actions">
+            <button type="button" class="primary" (click)="login('google-oauth2')">Sign In With Google</button>
+            <button type="button" class="secondary" (click)="login('facebook')">Sign In With Facebook</button>
+            <button type="button" class="secondary" (click)="login('apple')">Sign In With Apple</button>
           </div>
-          <p>Session: {{ activeSessionName() || 'Untitled Session' }}. Double-click the wall to add a note.</p>
-        </header>
-
-        <p class="status" *ngIf="isLoading()">Loading notes...</p>
-
-        <div class="board-slot">
-          <div class="presence-overlay" aria-label="Active viewers" *ngIf="presenceViewers().length > 0 && !isDrawerOpen()">
-            <div class="presence-strip">
-              <button
-                type="button"
-                class="viewer-chip"
-                *ngFor="let viewer of presenceViewers(); trackBy: trackPresenceViewer"
-                [class.current-viewer]="isCurrentPresenceViewer(viewer)"
-                [class.removable]="canRemovePresenceViewer(viewer)"
-                [style.borderColor]="presenceViewerBorderColor(viewer)"
-                [style.background]="presenceViewerBackgroundColor(viewer)"
-                [title]="presenceViewerHoverText(viewer)"
-                [attr.aria-label]="presenceViewerHoverText(viewer)"
-                [disabled]="!canRemovePresenceViewer(viewer)"
-                (click)="removeParticipantFromPresence(viewer)"
-              >
-                <span class="viewer-initials">{{ presenceViewerInitials(viewer) }}</span>
-                <span class="viewer-remove" aria-hidden="true">&times;</span>
-              </button>
+          @if (auth.authError()) {
+            <p class="status error">{{ auth.authError() }}</p>
+          }
+        </section>
+      }
+    
+      @if (isLobbyVisible()) {
+        <section class="panel sessions-panel">
+          <header class="panel-header">
+            <div class="auth-row">
+              <h1>Sticky Friends!</h1>
+              <div class="user-chip">
+                <span>{{ auth.user()?.name || auth.user()?.email || 'Signed in' }}</span>
+                <button type="button" class="secondary" (click)="logout()">Logout</button>
+              </div>
             </div>
-          </div>
-
-          <app-notes-canvas
-            [notes]="notes()"
-            [isLoading]="isLoading()"
-            [activeViewers]="activeViewers()"
-            [currentViewerKey]="currentViewerKey()"
-            (addRequested)="openComposer()"
-            (noteMoved)="persistNotePosition($event)"
-            (noteDeleted)="deleteNote($event)"
-          ></app-notes-canvas>
-        </div>
-
-        <p class="status error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
-
-        <div class="drawer-backdrop" *ngIf="canManageCurrentSession() && isDrawerOpen()" (click)="closeDrawer()"></div>
-        <aside class="admin-drawer" *ngIf="canManageCurrentSession()" [class.open]="isDrawerOpen()" aria-label="Session tools">
-          <div class="drawer-header">
-            <h2>Session Tools</h2>
-            <button type="button" class="secondary" (click)="closeDrawer()">Close</button>
-          </div>
-          <button type="button" class="primary" (click)="generateInviteLink()">Invite</button>
-          <section class="drawer-list-section">
-            <h3>Banned Users</h3>
-            <div class="drawer-list" *ngIf="activeSessionBanList().length > 0; else noBans">
-              <div class="drawer-list-row" *ngFor="let bannedUser of activeSessionBanList(); trackBy: trackBannedUser">
-                <div class="drawer-list-text">
-                  <strong>{{ bannedUser.name || bannedUser.email || bannedUser.sub || 'Unknown user' }}</strong>
-                  <span *ngIf="bannedUser.email">{{ bannedUser.email }}</span>
-                </div>
+            <p>Select one of your sessions, create a new one, or join someone else's by ID.</p>
+          </header>
+          <section class="session-actions">
+            <div class="action-card">
+              <h2>Create New Session</h2>
+              <div class="action-row">
+                <input #createSessionInput type="text" placeholder="Session name" />
                 <button
                   type="button"
-                  class="icon-undo"
-                  title="Revoke Ban"
-                  aria-label="Revoke Ban"
-                  (click)="revokeBanForParticipant(bannedUser)"
-                >
-                  ↺
+                  class="primary"
+                  (click)="createSession(createSessionInput.value); createSessionInput.value = ''"
+                  >
+                  Create
                 </button>
               </div>
             </div>
-            <ng-template #noBans>
-              <p class="status">No banned users.</p>
-            </ng-template>
+            <div class="action-card">
+              <h2>Join Session</h2>
+              <div class="action-row">
+                <input #joinSessionInput type="text" placeholder="Paste session ID" />
+                <button
+                  type="button"
+                  class="secondary"
+                  (click)="joinSessionById(joinSessionInput.value); joinSessionInput.value = ''"
+                  >
+                  Join
+                </button>
+              </div>
+            </div>
           </section>
-          <p class="status" *ngIf="inviteMessage()">{{ inviteMessage() }}</p>
-        </aside>
-      </section>
-
+          @if (isLoading()) {
+            <p class="status">Loading sessions...</p>
+          }
+          <div class="sessions-columns">
+            <section class="owned-sessions">
+              <h2>Your Sessions</h2>
+              @if (ownedSessions().length > 0) {
+                <div class="session-grid">
+                  @for (session of ownedSessions(); track session) {
+                    <article class="session-card">
+                      <h3>{{ session.name }}</h3>
+                      <p class="session-id">ID: {{ session.id }}</p>
+                      <div class="session-card-actions">
+                        <button type="button" class="primary" (click)="openSession(session)">Open Session</button>
+                        <button
+                          type="button"
+                          class="icon-copy"
+                          title="Copy Invite Link"
+                          aria-label="Copy Invite Link"
+                          (click)="copyInviteLinkForSession(session.id)"
+                          >
+                          ⧉
+                        </button>
+                      </div>
+                    </article>
+                  }
+                </div>
+              }
+              @if (!isLoading() && ownedSessions().length === 0) {
+                <p class="status">
+                  You do not own any sessions yet.
+                </p>
+              }
+            </section>
+            <section class="owned-sessions">
+              <h2>Friends' Sessions</h2>
+              @if (friendSessions().length > 0) {
+                <div class="session-grid">
+                  @for (session of friendSessions(); track session) {
+                    <article class="session-card">
+                      <h3>{{ session.name }}</h3>
+                      <p class="session-id">ID: {{ session.id }}</p>
+                      <button type="button" class="secondary" (click)="openSession(session)">Open Session</button>
+                    </article>
+                  }
+                </div>
+              }
+              @if (!isLoading() && friendSessions().length === 0) {
+                <p class="status">
+                  You have not joined any friends' sessions yet.
+                </p>
+              }
+            </section>
+          </div>
+          @if (errorMessage()) {
+            <p class="status error">{{ errorMessage() }}</p>
+          }
+          @if (inviteMessage()) {
+            <p class="status">{{ inviteMessage() }}</p>
+          }
+        </section>
+      }
+    
+      @if (isSessionBoardVisible()) {
+        <section class="panel notes-panel">
+          <header class="panel-header">
+            <div class="auth-row">
+              <h1>{{ activeSessionName() || 'Sticky Friends!' }}</h1>
+              <div class="user-chip">
+                <span>{{ auth.user()?.name || auth.user()?.email || 'Signed in' }}</span>
+                @if (canManageCurrentSession()) {
+                  <button
+                    type="button"
+                    class="menu-toggle"
+                    [attr.aria-expanded]="isDrawerOpen()"
+                    aria-label="Toggle session tools"
+                    title="Session tools"
+                    (click)="toggleDrawer()"
+                    >
+                    <span class="menu-toggle-lines" aria-hidden="true">
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                    </span>
+                  </button>
+                }
+                <button type="button" class="secondary" (click)="leaveSession()">Sessions</button>
+                <button type="button" class="secondary" (click)="logout()">Logout</button>
+              </div>
+            </div>
+            <p>Session: {{ activeSessionName() || 'Untitled Session' }}. Double-click the wall to add a note.</p>
+          </header>
+          @if (isLoading()) {
+            <p class="status">Loading notes...</p>
+          }
+          <div class="board-slot">
+            @if (presenceViewers().length > 0 && !isDrawerOpen()) {
+              <div class="presence-overlay" aria-label="Active viewers">
+                <div class="presence-strip">
+                  @for (viewer of presenceViewers(); track trackPresenceViewer($index, viewer)) {
+                    <button
+                      type="button"
+                      class="viewer-chip"
+                      [class.current-viewer]="isCurrentPresenceViewer(viewer)"
+                      [class.removable]="canRemovePresenceViewer(viewer)"
+                      [style.borderColor]="presenceViewerBorderColor(viewer)"
+                      [style.background]="presenceViewerBackgroundColor(viewer)"
+                      [title]="presenceViewerHoverText(viewer)"
+                      [attr.aria-label]="presenceViewerHoverText(viewer)"
+                      [disabled]="!canRemovePresenceViewer(viewer)"
+                      (click)="removeParticipantFromPresence(viewer)"
+                      >
+                      <span class="viewer-initials">{{ presenceViewerInitials(viewer) }}</span>
+                      <span class="viewer-remove" aria-hidden="true">&times;</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+            <app-notes-canvas
+              [notes]="notes()"
+              [isLoading]="isLoading()"
+              [activeViewers]="activeViewers()"
+              [currentViewerKey]="currentViewerKey()"
+              (addRequested)="openComposer()"
+              (noteMoved)="persistNotePosition($event)"
+              (noteDeleted)="deleteNote($event)"
+            ></app-notes-canvas>
+          </div>
+          @if (errorMessage()) {
+            <p class="status error">{{ errorMessage() }}</p>
+          }
+          @if (canManageCurrentSession() && isDrawerOpen()) {
+            <div class="drawer-backdrop" (click)="closeDrawer()"></div>
+          }
+          @if (canManageCurrentSession()) {
+            <aside class="admin-drawer" [class.open]="isDrawerOpen()" aria-label="Session tools">
+              <div class="drawer-header">
+                <h2>Session Tools</h2>
+                <button type="button" class="secondary" (click)="closeDrawer()">Close</button>
+              </div>
+              <button type="button" class="primary" (click)="generateInviteLink()">Invite</button>
+              <section class="drawer-list-section">
+                <h3>Banned Users</h3>
+                @if (activeSessionBanList().length > 0) {
+                  <div class="drawer-list">
+                    @for (bannedUser of activeSessionBanList(); track trackBannedUser($index, bannedUser)) {
+                      <div class="drawer-list-row">
+                        <div class="drawer-list-text">
+                          <strong>{{ bannedUser.name || bannedUser.email || bannedUser.sub || 'Unknown user' }}</strong>
+                          @if (bannedUser.email) {
+                            <span>{{ bannedUser.email }}</span>
+                          }
+                        </div>
+                        <button
+                          type="button"
+                          class="icon-undo"
+                          title="Revoke Ban"
+                          aria-label="Revoke Ban"
+                          (click)="revokeBanForParticipant(bannedUser)"
+                          >
+                          ↺
+                        </button>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="status">No banned users.</p>
+                }
+              </section>
+              @if (inviteMessage()) {
+                <p class="status">{{ inviteMessage() }}</p>
+              }
+            </aside>
+          }
+        </section>
+      }
+    
       <app-note-composer-modal
         [isOpen]="isComposerOpen()"
         [isClosing]="isComposerClosing()"
@@ -255,7 +287,7 @@ interface SessionSummary {
         (saveRequested)="submitNote($event)"
       ></app-note-composer-modal>
     </main>
-  `,
+    `,
   styles: [`
     :host {
       display: block;

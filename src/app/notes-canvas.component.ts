@@ -18,31 +18,34 @@ import { Note, NoteMoveRequest, NotePosition, SessionViewer } from './models/not
   imports: [CommonModule],
   template: `
     <div #canvas class="notes-canvas" (dblclick)="addRequested.emit()">
-      <article
-        class="note"
-        *ngFor="let note of notes; let i = index; trackBy: trackById"
-        [class.dragging]="draggingNoteId() === note.id"
-        [class.selected]="selectedNoteId() === note.id"
-        [title]="'Created by ' + (note.author || 'Unknown author')"
-        [style.background]="note.color"
-        [style.--note-tilt]="noteTilt(i)"
-        [style.left.px]="noteLeft(note, i)"
-        [style.top.px]="noteTop(note, i)"
-        [style.zIndex]="noteZ(note, i)"
-        (pointerdown)="startDrag($event, note, i)"
-        tabindex="0"
-        (focus)="selectNote(note.id)"
-      >
-        <h3>{{ note.title || 'Untitled' }}</h3>
-        <div class="note-body" [innerHTML]="note.contentHtml"></div>
-        <time>{{ note.createdAt | date: 'medium' }}</time>
-      </article>
-
-      <p class="empty-wall" *ngIf="!isLoading && notes.length === 0">
-        No notes yet. Double-click the wall to add your first sticky note.
-      </p>
+      @for (note of notes; track trackById(i, note); let i = $index) {
+        <article
+          class="note"
+          [class.dragging]="draggingNoteId() === note.id"
+          [class.selected]="selectedNoteId() === note.id"
+          [title]="'Created by ' + (note.author || 'Unknown author')"
+          [style.background]="note.color"
+          [style.--note-tilt]="noteTilt(i)"
+          [style.left.px]="noteLeft(note, i)"
+          [style.top.px]="noteTop(note, i)"
+          [style.zIndex]="noteZ(note, i)"
+          (pointerdown)="startDrag($event, note, i)"
+          tabindex="0"
+          (focus)="selectNote(note.id)"
+          >
+          <h3>{{ note.title || 'Untitled' }}</h3>
+          <div class="note-body" [innerHTML]="note.contentHtml"></div>
+          <time>{{ note.createdAt | date: 'medium' }}</time>
+        </article>
+      }
+    
+      @if (!isLoading && notes.length === 0) {
+        <p class="empty-wall">
+          No notes yet. Double-click the wall to add your first sticky note.
+        </p>
+      }
     </div>
-  `,
+    `,
   styles: [`
     :host {
       display: flex;
